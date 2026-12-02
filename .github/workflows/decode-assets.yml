@@ -1,0 +1,29 @@
+name: decode-assets
+# Binary files (images, video) are uploaded as base64 text files named *.b64.
+# This job decodes them to real files, removes the .b64 files and commits the result to main.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/*.b64'
+permissions:
+  contents: write
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decode .b64 files
+        run: |
+          shopt -s globstar nullglob
+          for f in **/*.b64; do
+            base64 -d "$f" > "${f%.b64}"
+            git rm -q -f "$f"
+            git add "${f%.b64}"
+          done
+          if ! git diff --cached --quiet; then
+            git config user.name "scenelabs-bot"
+            git config user.email "hello@getscenelabs.com"
+            git commit -m "Decode uploaded assets"
+            git push
+          fi
