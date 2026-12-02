@@ -67,5 +67,6 @@ footer.site a{color:var(--muted)}footer.site ul{list-style:none;padding:0;margin
 .shop ul{margin:6px 0 10px;padding-left:20px}.shop p{font-size:.82rem;color:var(--muted);margin:0}
 figure.diagram{margin:24px -8px}figure.diagram svg{border-radius:var(--radius);box-shadow:var(--shadow)}
 figure.diagram{overflow-x:auto}figure.diagram svg{min-width:660px}
+.tt{display:flex;flex-direction:column;align-items:center;min-height:700px;margin:22px 0}.tt blockquote{margin:0}.tt figcaption a{font-weight:600;white-space:nowrap}
 
 :root{--accent:#d9412f;--accent-soft:#ffe9e4;--bg:#fffaf3;--sky:#dff3ff}
