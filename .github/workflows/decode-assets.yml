@@ -8,14 +8,19 @@ on:
       - '**/*.b64'
 permissions:
   contents: write
+concurrency:
+  group: decode-assets
+  cancel-in-progress: false
 jobs:
   decode:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Decode .b64 files
         run: |
-          shopt -s globstar nullglob
+          shopt -s globstar nullglob dotglob
           for f in **/*.b64; do
             base64 -d "$f" > "${f%.b64}"
             git rm -q -f "$f"
@@ -25,5 +30,6 @@ jobs:
             git config user.name "scenelabs-bot"
             git config user.email "hello@getscenelabs.com"
             git commit -m "Decode uploaded assets"
-            git push
+            git pull --rebase origin main
+            git push origin HEAD:main
           fi
