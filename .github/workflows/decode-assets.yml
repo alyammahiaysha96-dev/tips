@@ -1,35 +1,38 @@
-name: decode-assets
-# Binary files (images, video) are uploaded as base64 text files named *.b64.
-# This job decodes them to real files, removes the .b64 files and commits the result to main.
+name: unpack-bundles
+# The upload tool can only send text, so site files are uploaded as base64-encoded tar.gz bundles
+# named _bundle/*.tgz.b64. This job unpacks them into the repository root, deletes the bundles
+# and commits the result to main.
 on:
   push:
     branches: [main]
     paths:
-      - '**/*.b64'
+      - '_bundle/**'
 permissions:
   contents: write
 concurrency:
-  group: decode-assets
+  group: unpack-bundles
   cancel-in-progress: false
 jobs:
-  decode:
+  unpack:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Decode .b64 files
+      - name: Unpack bundles
         run: |
-          shopt -s globstar nullglob dotglob
-          for f in **/*.b64; do
-            base64 -d "$f" > "${f%.b64}"
+          shopt -s nullglob
+          for f in _bundle/*.tgz.b64; do
+            base64 -d "$f" | tar xzf - -C .
             git rm -q -f "$f"
-            git add "${f%.b64}"
           done
+          # remove stray base64 files left by earlier upload attempts
+          find . -path ./.git -prune -o -name '*.b64' -type f -print0 | xargs -0 -r rm -f
+          git add -A
           if ! git diff --cached --quiet; then
             git config user.name "scenelabs-bot"
             git config user.email "hello@getscenelabs.com"
-            git commit -m "Decode uploaded assets"
+            git commit -m "Unpack uploaded site bundle"
             git pull --rebase origin main
             git push origin HEAD:main
           fi
