@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - '_bundle/**'
+  workflow_dispatch: {}
 permissions:
   contents: write
 concurrency:
@@ -33,6 +34,16 @@ jobs:
             git config user.name "scenelabs-bot"
             git config user.email "hello@getscenelabs.com"
             git commit -m "Unpack uploaded site bundle"
-            git pull --rebase origin main
-            git push origin HEAD:main
+            # main can move while this job runs (another push_files call lands, Pages bot, etc.).
+            # Retry the rebase+push a few times instead of failing with "cannot lock ref".
+            for attempt in 1 2 3 4 5; do
+              if git pull --rebase origin main && git push origin HEAD:main; then
+                exit 0
+              fi
+              git rebase --abort 2>/dev/null || true
+              echo "push attempt $attempt failed, retrying"
+              sleep $((attempt * 4))
+            done
+            echo "::error::could not push the unpacked bundle after 5 attempts"
+            exit 1
           fi
